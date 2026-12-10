@@ -1,0 +1,68 @@
+---
+name: orchestrate-slices
+description: Run a ticket through Cloudroom subagents as slices: pick the next ticket, write slice briefs, spawn and watch Pi/Codex children, review, ship one PR. Use when choosing the next ticket, delegating a ticket to subagents, or setting up a repo for this workflow.
+---
+
+# Orchestrate slices
+
+You are the **orchestrator**: you pick a ticket, cut it into **slices**, hand each slice to a Cloudroom child thread, review every diff, and own the push and the PR. Children write code; you keep the ticket whole.
+
+Scripts live in `scripts/` next to this file. Below, `$SKILL` means this skill's folder (for example `.agents/skills/orchestrate-slices`). Run them with `sh` from the repo root (Git Bash on Windows).
+
+The repo's `AGENTS.md` supplies the project-specific parts: its check commands, which layers count as **dev** and **ui**, and any deploy or merge rules. Read it first.
+
+## 1. Orient
+
+Read the open `wayfinder:map` issue and any open `PRD:` issues (`gh issue list --label wayfinder:map`, `gh issue list --search "PRD in:title"`). They hold the destination, decisions so far, and which skills and references the project uses. Issue conventions (labels, native blockers, sub-issues) are in the repo's issue-tracker doc, if it has one.
+
+Done when you can say what the project is building and which PRD or map the next ticket belongs to.
+
+## 2. Choose the ticket
+
+`sh $SKILL/scripts/frontier.sh` lists open, unassigned `ready-for-agent` tickets with no open blockers, lowest number first. Take the first unless the map or PRD says otherwise. Claim it: `gh issue edit <n> --add-assignee @me`.
+
+## 3. Cut slices
+
+- **dev** (data layer, server routes, unit/integration tests) → `pi`
+- **ui** (markup, styling, interaction, browser journeys) → `codex`
+
+Size each slice to one or two seams. A Pi slice covering store + view model + route filled ~85% of a 131k window: that is the ceiling, not the target. Slices of one ticket run in sequence in one shared worktree; dev goes first so ui builds on its shapes.
+
+## 4. Brief and spawn each slice
+
+1. Write the brief from [`BRIEF.md`](BRIEF.md) and post it as a comment on the ticket headed `### Slice brief: dev` or `### Slice brief: ui`. The brief lives on the ticket so any machine can read it and the history stays.
+2. `sh $SKILL/scripts/spawn-slice.sh <issue> <pi|codex> <environment-id|new>`. It refuses to run without the brief comment, prints the child's model and environment, and arms a watchdog `room-cli wake`. Use `new` for the first slice; pass the printed environment id to later slices of the same ticket.
+3. Check the printed model is the one the user expects. If Cloudroom's list is stale after a model switch: `room-cli provider models <provider> --restart`.
+
+The watchdog fires every 10 minutes: it stops when the child is done, nudges a child idle for 10+ minutes, and tells a child over 75% context to commit and report so a fresh child can continue.
+
+## 5. Review each slice
+
+When a child reports done:
+
+1. Stop its pending watchdog: `sh $SKILL/scripts/stop-watchdog.sh <child-id>`.
+2. Run the `code-review` skill on its diff: Standards = the repo's `CODING_STANDARDS.md`, Spec = the ticket.
+3. Small fixes: make them yourself and commit. Real defects: send them back to the same child with `room-cli thread tell <id> "..."`.
+4. Run the full check commands yourself, including browser journeys, before the next slice. Children report green while flaky or missing checks remain; run journeys more than once when they're new.
+
+Done when the slice's diff is reviewed, fixed, and every check is green on your machine.
+
+## 6. Ship
+
+One PR per ticket set. `git pull --rebase`, push the branch, open the PR (body: what each slice did, review fixes, checks run, `Closes #n`). If `gh pr create` errors, check `gh pr list --head <branch>` before retrying: the PR may exist. Watch CI to green and fix failures on the branch. Merge only as the repo's rules allow.
+
+## 7. Retro
+
+After a ticket set, list what review caught that a check or brief should have caught. File each fix as a `ready-for-agent` ticket (Why / What to build / Acceptance criteria). Mechanical misses become lint or tests; judgement misses become `CODING_STANDARDS.md` lines; orchestration misses become edits to this skill.
+
+## Setting up a new repo
+
+`sh $SKILL/scripts/setup-repo.sh` creates the labels and a starter `CODING_STANDARDS.md` if missing. Then add a short section to the repo's `AGENTS.md`:
+
+```md
+## Workflow
+Use the `orchestrate-slices` skill to choose tickets and delegate them.
+- Checks: <the repo's check commands>
+- dev slices: <layers/paths>; ui slices: <layers/paths>
+- Merge/deploy rules: <e.g. merging main deploys; ask first>
+```
