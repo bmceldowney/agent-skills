@@ -49,7 +49,16 @@ Done when the slice's diff is reviewed, fixed, and every check is green on your 
 
 ## 6. Ship
 
-One PR per ticket set. `git pull --rebase`, push the branch, open the PR (body: what each slice did, review fixes, checks run, `Closes #n`). If `gh pr create` errors, check `gh pr list --head <branch>` before retrying: the PR may exist. Watch CI to green and fix failures on the branch. Merge only as the repo's rules allow.
+One PR per ticket set. `git pull --rebase`, push the branch, open the PR (body: what each slice did, review fixes, checks run, `Closes #n`). If `gh pr create` errors, check `gh pr list --head <branch>` before retrying: the PR may exist. Watch CI to green and fix failures on the branch.
+
+**Codex PR review.** Codex reviews each PR when it opens (only then, unless someone comments `@codex review`). `sh $SKILL/scripts/codex-review.sh <pr>` prints the review status, the commit it reviewed, and every finding.
+
+1. While the status is pending, check again with `room-cli wake 5m "..."`; it usually lands within 10 minutes.
+2. For each finding, verify it against the code, then decide. Fix it on the branch when it is a real defect: a bug, a broken documented path, a missing check. Skip it when it is a style preference or already covered.
+3. Reply on each finding's thread: `gh api -X POST repos/{owner}/{repo}/pulls/<pr>/comments/<id>/replies -f body="..."`. Say either "fixed in <sha>" or why you skipped it.
+4. Re-request a review (`gh pr comment <pr> --body "@codex review"`) only after fixes that change behaviour.
+
+Done when CI is green and every finding has a reply. Then report to the user with your evaluation. Merge only as the repo's rules allow.
 
 ## 7. Retro
 

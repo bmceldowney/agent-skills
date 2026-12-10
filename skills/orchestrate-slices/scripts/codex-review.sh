@@ -1,0 +1,22 @@
+#!/bin/sh
+# Reports the Codex GitHub review of a PR: pending / completed (and at which commit),
+# plus every Codex finding with its id, so the orchestrator can evaluate and reply.
+# Reads the "codex-review-state:v1" marker in Codex's summary comment and the
+# "codex-code-review-finding:v1" inline comments. Usage: codex-review.sh <pr>
+set -eu
+[ $# -eq 1 ] || { echo "usage: $0 <pr>" >&2; exit 2; }
+pr=$1
+head=$(gh pr view "$pr" --json headRefOid -q .headRefOid)
+state=$(gh api "repos/{owner}/{repo}/issues/$pr/comments" --paginate --jq '
+  [.[] | select(.body | contains("codex-review-state:v1"))] | last // empty
+  | .body | capture("codex-review-state:v1 (?<s>\\{.*\\}) -->").s | fromjson | .code_review
+  | "\(.status) \(.commit_sha) \(.has_unresolved_findings)"')
+if [ -z "$state" ]; then echo "status: pending (no Codex summary yet)"; exit 0; fi
+set -- $state
+echo "status: $1"
+[ "$1" = completed ] || exit 0
+if [ "$2" = "$head" ]; then echo "reviewed: head ($head)"; else echo "reviewed: $2 (head is $head; comment '@codex review' to re-review)"; fi
+echo "unresolved findings: $3"
+gh api "repos/{owner}/{repo}/pulls/$pr/comments" --paginate --jq '
+  .[] | select(.body | contains("codex-code-review-finding:v1"))
+  | "--- finding \(.id) at \(.path):\(.line // .original_line) (commit \(.commit_id[0:7]))\n\(.body | gsub("<!--[^>]*-->"; "") | gsub("<sub>|</sub>"; ""))"'

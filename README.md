@@ -4,7 +4,7 @@ Personal agent skills.
 
 | Skill | What it does |
 | --- | --- |
-| [orchestrate-slices](skills/orchestrate-slices/SKILL.md) | Pick the next GitHub ticket, split it into dev/ui slices, delegate them to Cloudroom Pi/Codex child threads with watchdogs, review, and ship one PR. |
+| [orchestrate-slices](skills/orchestrate-slices/SKILL.md) | Pick the next GitHub ticket, split it into dev/ui slices, delegate them to Cloudroom Pi/Codex child threads with watchdogs, review, ship one PR, and act on the Codex PR review. |
 
 ## Install
 
