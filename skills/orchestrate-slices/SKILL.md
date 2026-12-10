@@ -1,6 +1,6 @@
 ---
 name: orchestrate-slices
-description: Run a ticket through Cloudroom subagents as slices: pick the next ticket, write slice briefs, spawn and watch Pi/Codex children, review, ship one PR. Use when choosing the next ticket, delegating a ticket to subagents, or setting up a repo for this workflow.
+description: Run a ticket through Cloudroom subagents as slices. Pick the next ticket, write slice briefs, spawn and watch Pi/Codex children, review, ship one PR. Use when choosing the next ticket, delegating a ticket to subagents, or setting up a repo for this workflow.
 ---
 
 # Orchestrate slices
