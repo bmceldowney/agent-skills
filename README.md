@@ -12,6 +12,8 @@ Personal agent skills.
 npx skills add bmceldowney/agent-skills
 ```
 
+Check the `skills-lock.json` diff afterwards: the `skills` CLI may rewrite the whole lockfile (new format, other skills' hashes blanked). If it does, restore the file and add only the new entry. Add `-a qwen-code` (or other agents) to install mirrors beyond the last-selected agents.
+
 Then, in a new repo, run `sh .agents/skills/orchestrate-slices/scripts/setup-repo.sh` and add the Workflow section the skill describes to `AGENTS.md`.
 
 Requires: `gh` 2.94+ (native issue dependencies), `room-cli` (Cloudroom), Node, and a POSIX shell (Git Bash on Windows).

@@ -43,7 +43,9 @@ When a child reports done:
 1. Stop its pending watchdog: `sh $SKILL/scripts/stop-watchdog.sh <child-id>`.
 2. Run the `code-review` skill on its diff: Standards = the repo's `CODING_STANDARDS.md`, Spec = the ticket.
 3. Small fixes: make them yourself and commit. Real defects: send them back to the same child with `room-cli thread tell <id> "..."`.
-4. Run the full check commands yourself, including browser journeys, before the next slice. Children report green while flaky or missing checks remain; run journeys more than once when they're new.
+4. Run the full check commands yourself, including browser journeys, before the next slice. Children report green while flaky or missing checks remain. Prove new or changed journeys stable by repeating only them (Playwright: `npx playwright test <spec> --repeat-each=3`), not by rerunning the whole suite.
+
+Before checking in any checkout you just pulled, reinstall dependencies if the lockfile changed (e.g. `npm ci`): a stale install fails in ways that look like test bugs.
 
 Done when the slice's diff is reviewed, fixed, and every check is green on your machine.
 
@@ -58,7 +60,9 @@ One PR per ticket set. `git pull --rebase`, push the branch, open the PR (body: 
 3. Reply on each finding's thread: `gh api -X POST repos/{owner}/{repo}/pulls/<pr>/comments/<id>/replies -f body="..."`. Say either "fixed in <sha>" or why you skipped it.
 4. Re-request a review (`gh pr comment <pr> --body "@codex review"`) only after fixes that change behaviour.
 
-Done when CI is green and every finding has a reply. Then report to the user with your evaluation. Merge only as the repo's rules allow.
+**Manual gate.** When the ticket's acceptance criteria need a human check (a real device, a browser the tests can't drive, a judgement of look and feel), the PR waits for it. Give the user numbered steps against the PR's preview deploy if the repo has one, and merge only after they confirm. Without a preview, say plainly that the check happens after deploy and keep the ticket open until it passes.
+
+Done when CI is green, every finding has a reply, and any manual gate has passed. Then report to the user with your evaluation. Merge only as the repo's rules allow.
 
 ## 7. Retro
 

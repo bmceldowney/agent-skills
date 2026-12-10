@@ -31,5 +31,6 @@ Work on your worktree's current branch; commit there. Do not push or open a PR â
 
 - Name the leading decisions in the brief; a child that guesses picks differently each run.
 - A dev brief asks for the contract the ui slice needs; a ui brief pastes it.
+- For a browser or device API (speech, camera, clipboard, geolocationâ€¦), the brief lists each platform's known quirks with a source, and the test fake reproduces them. A fake that only models the happy path agrees with a wrong spec. Example: mobile speech recognition often leaves words interim until the session ends, so a fake that always finalises hid a "stop erases the text" bug.
 - Browser journeys wait for each navigation to settle (drawer hidden, focus moved, URL changed) before the next action or assertion.
 - Every changed seam gets a test at that seam.
