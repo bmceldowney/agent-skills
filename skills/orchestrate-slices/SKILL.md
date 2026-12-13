@@ -7,7 +7,7 @@ description: Run a ticket through Cloudroom subagents as slices. Pick the next t
 
 You are the **orchestrator**: you pick a ticket, cut it into **slices**, hand each slice to a Cloudroom child thread, review every diff, and own the push and the PR. Children write code; you keep the ticket whole.
 
-Scripts live in `scripts/` next to this file. Below, `$SKILL` means this skill's folder (for example `.agents/skills/orchestrate-slices`). Run them with `sh` from the repo root (Git Bash on Windows).
+Scripts live in `scripts/` next to this file. Below, `$SKILL` means this skill's folder (for example `.agents/skills/orchestrate-slices`). Run them with `sh` from the repo root in a POSIX shell: on Windows that is the Bash tool (Git Bash), since PowerShell has no `sh`.
 
 The repo's `AGENTS.md` supplies the project-specific parts: its check commands, which layers count as **dev** and **ui**, and any deploy or merge rules. Read it first.
 
@@ -31,23 +31,28 @@ Size each slice to one or two seams. A Pi slice covering store + view model + ro
 ## 4. Brief and spawn each slice
 
 1. Write the brief from [`BRIEF.md`](BRIEF.md) and post it as a comment on the ticket headed `### Slice brief: dev` or `### Slice brief: ui`. The brief lives on the ticket so any machine can read it and the history stays. Post it from your own `gh` account: the script only accepts briefs written by that account, so other commenters can't hand the child instructions.
-2. `sh $SKILL/scripts/spawn-slice.sh <issue> <pi|codex> <environment-id|new>`. It refuses to run without the brief comment, prints the child's model and environment, and arms a watchdog `room-cli wake`. Use `new` for the first slice; pass the printed environment id to later slices of the same ticket.
+2. `sh $SKILL/scripts/spawn-slice.sh <issue> <pi|codex> <environment-id|new>`. It refuses to run without the brief comment, prints the child's model and environment, and arms a watchdog loop. Use `new` for the first slice; pass the printed environment id to later slices of the same ticket.
 3. Check the printed model is the one the user expects. If Cloudroom's list is stale after a model switch: `room-cli provider models <provider> --restart`.
 
-The watchdog fires every 10 minutes: it stops when the child is done, nudges a child idle for 10+ minutes, and tells a child over 75% context to commit and report so a fresh child can continue.
+The watchdog is a script loop that runs every 10 minutes and stays silent while the child works. It messages you only when the child is idle 10+ minutes, archived, or over 75% context; then nudge it with `room-cli thread tell`, or tell it to commit and report so a fresh child can continue. Leave the re-arming to the loop.
+
+`sh $SKILL/scripts/slice-status.sh <child-id>` is the one lookup for a child: state, context %, idle minutes, worktree path, branch, PR, and node processes still running in its worktree. Use it in place of `room-cli thread show` and `git worktree list`.
 
 ## 5. Review each slice
 
 When a child reports done:
 
 1. Stop its pending watchdog: `sh $SKILL/scripts/stop-watchdog.sh <child-id>`.
-2. Run the `code-review` skill on its diff: Standards = the repo's `CODING_STANDARDS.md`, Spec = the ticket.
+2. Run the `code-review` skill on its diff (Standards = the repo's `CODING_STANDARDS.md`, Spec = the ticket), for every slice, even when you have read the diff yourself. It applies the standards your own read skips, and it is cheaper than a Codex round after the PR opens.
 3. Small fixes: make them yourself and commit. Real defects: send them back to the same child with `room-cli thread tell <id> "..."`.
-4. Run the full check commands yourself, including browser journeys, before the next slice. Children report green while flaky or missing checks remain. Prove new or changed journeys stable by repeating only them (Playwright: `npx playwright test <spec> --repeat-each=3`), not by rerunning the whole suite.
+4. Check `slice-status.sh` shows no node processes left in the child's worktree; ask the child to stop any it started. A leftover dev server holds its port and breaks the next run.
+5. Run the full check commands yourself, including browser journeys, before the next slice. Children report green while flaky or missing checks remain. Prove new or changed journeys stable by repeating only them (Playwright: `npx playwright test <spec> --repeat-each=3`), not by rerunning the whole suite.
+
+**Screenshots.** Read each screenshot once, at phone (360) and desktop (1280) widths: each read costs about 100k characters of context.
 
 Before checking in any checkout you just pulled, reinstall dependencies if the lockfile changed (e.g. `npm ci`): a stale install fails in ways that look like test bugs.
 
-Done when the slice's diff is reviewed, fixed, and every check is green on your machine.
+Done when the `code-review` report is in hand and its findings fixed or answered, and every check is green on your machine.
 
 ## 6. Ship
 
