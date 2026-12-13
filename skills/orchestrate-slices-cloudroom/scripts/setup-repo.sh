@@ -1,5 +1,5 @@
 #!/bin/sh
-# One-time setup for the orchestrate-slices workflow in the current GitHub repo:
+# One-time setup for the orchestrate-slices-cloudroom workflow in the current GitHub repo:
 # creates the labels the frontier and tracker use, and a starter CODING_STANDARDS.md.
 # Safe to re-run. Usage: setup-repo.sh
 set -eu
