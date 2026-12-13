@@ -23,6 +23,7 @@ Work on your worktree's current branch; commit there. Do not push or open a PR â
 **Setup:** install dependencies if the worktree has none (e.g. `npm ci`).
 
 **Done when:** <exact check commands> all green.
+- Stop any dev or preview server you started (by PID) before reporting.
 - Commit as `<message> (#<n>)`.
 - Report: files changed, <for dev: shapes the ui slice needs>, <for ui: a screenshot path outside the repo>, anything unsure.
 ```

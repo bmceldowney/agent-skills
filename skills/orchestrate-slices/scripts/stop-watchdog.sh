@@ -1,5 +1,5 @@
 #!/bin/sh
-# Deletes the pending watchdog wake(s) for a slice child, e.g. once it reports done.
+# Deletes the watchdog loop(s) for a slice child, e.g. once it reports done.
 # Usage: stop-watchdog.sh <child-thread-id>
 set -eu
 [ $# -eq 1 ] || { echo "usage: $0 <child-thread-id>" >&2; exit 2; }
@@ -7,7 +7,7 @@ set -eu
 ids=$(room-cli loop list --project "$ROOM_PROJECT_ID" --active --json | node -e '
   let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => {
     for (const l of JSON.parse(s)) {
-      if ((l.execution?.prompt ?? "").includes("Watchdog for slice child " + process.argv[1] + " ")) console.log(l.id);
+      if ((l.name ?? "").startsWith("Watchdog for slice child " + process.argv[1] + " ")) console.log(l.id);
     }
   });' "$1")
 [ -n "$ids" ] || { echo "no pending watchdog for $1"; exit 0; }

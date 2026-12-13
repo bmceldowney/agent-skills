@@ -33,6 +33,9 @@ child=$(printf '%s\n' "$out" | sed -n 's/^Thread spawned: *//p' | head -n 1)
 echo "child: $child"
 room-cli thread show "$child" | grep -E 'Model|Environment' || true
 
-watch="Watchdog for slice child $child (#$issue). Run 'room-cli thread show $child' and 'room-cli thread context $child'. If it is done or archived, stop (no new wake). If its last activity is over 10 min old, nudge it with 'room-cli thread tell'. If context is over 75%, tell it to commit and report, then continue in a fresh child. Otherwise re-arm: room-cli wake 10m with this same prompt."
-room-cli wake 10m "$watch" >/dev/null
-echo "watchdog armed (10m); stop it early with: sh $(dirname "$0")/stop-watchdog.sh $child"
+: "${ROOM_THREAD_ID:?run this from a Cloudroom thread}"
+dir=$(cd "$(dirname "$0")" && pwd -W 2>/dev/null || pwd)
+# A script loop: quiet runs cost nothing; it messages this thread only when the child needs attention.
+room-cli loop create --project "$ROOM_PROJECT_ID" --name "Watchdog for slice child $child (#$issue)" \
+  --every 10m --script "sh '$dir/watchdog.sh' $child $ROOM_THREAD_ID" >/dev/null
+echo "watchdog armed (every 10m); stop it with: sh $(dirname "$0")/stop-watchdog.sh $child"
