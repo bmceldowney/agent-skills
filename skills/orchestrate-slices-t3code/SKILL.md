@@ -23,7 +23,13 @@ Done when you can say what the project is building and which PRD or map the next
 
 ## 3. Move into the ticket's worktree
 
-All slices of one ticket run in sequence in one checkout, and the PR comes from its branch. Make that checkout your own: if `t3_worktree_status` shows you are not in a worktree, call `t3_worktree_handoff` with a branch named for the ticket (e.g. `<n>-<short-slug>`) and `startFromOrigin: true`, as the last call of the turn; the next turn resumes there. Children then work in this checkout (`isolation: "shared"`, the default), and each slice builds on the last one's commits.
+All slices of one ticket run in sequence in one checkout, and the PR comes from its branch, named for the ticket (e.g. `<n>-<short-slug>`). Check `t3_worktree_status`, then:
+
+- **Not in a worktree:** call `t3_worktree_handoff` with the ticket's branch and `startFromOrigin: true`, as the last call of the turn; the next turn resumes there.
+- **In this ticket's worktree** (the branch is the ticket's, or its open PR says `Closes #<n>`): carry on.
+- **In another ticket's worktree** (this thread shipped the last ticket): never delegate here, or the new ticket's commits land on the old branch and PR. `t3_worktree_handoff` fails inside a worktree. If the old PR is merged or closed and `git status` is clean with nothing unpushed, start the ticket's branch in place: `git fetch origin && git switch -c <n>-<short-slug> origin/<base>`, and pass `head: <branch>` to `pull_request_create` later. Otherwise stop and tell the user this ticket needs a fresh thread.
+
+Children then work in this checkout (`isolation: "shared"`, the default), and each slice builds on the last one's commits.
 
 ## 4. Cut slices
 
@@ -59,7 +65,7 @@ Done when the `code-review` report is in hand and its findings fixed or answered
 
 ## 7. Ship
 
-One PR per ticket set. `git pull --rebase` onto the base branch, then `pull_request_create` (it pushes this thread's branch, opens the PR, and links it; if one is open it returns that). Body: what each slice did, review fixes, checks run, `Closes #n`. Then `watch_pull_request` with `until: "merged"` and end your turn: T3 Code wakes you on failed or passed checks, new comments and reviews, and conflicts. Fix failures on the branch and push.
+One PR per ticket set. `git pull --rebase` onto the base branch, then `pull_request_create` (it pushes this thread's branch, or `head` if you switched branches in step 3, opens the PR, and links it; if one is open it returns that: check it is this ticket's). Body: what each slice did, review fixes, checks run, `Closes #n`. Then `watch_pull_request` with `until: "merged"` and end your turn: T3 Code wakes you on failed or passed checks, new comments and reviews, and conflicts. Fix failures on the branch and push.
 
 **Codex PR review.** Codex reviews each PR when it opens (only then, unless someone comments `@codex review`). The watch wakes you when it lands, usually within 10 minutes. `sh $SKILL/scripts/codex-review.sh <pr>` prints the review status, the commit it reviewed, and every finding, from the Codex bot only.
 
