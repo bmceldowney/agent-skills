@@ -43,7 +43,7 @@ The watchdog is a script loop that runs every 10 minutes and stays silent while 
 When a child reports done:
 
 1. Stop its pending watchdog: `sh $SKILL/scripts/stop-watchdog.sh <child-id>`.
-2. Run the `code-review` skill on its diff (Standards = the repo's `CODING_STANDARDS.md`, Spec = the ticket), for every slice, even when you have read the diff yourself. It applies the standards your own read skips, and it is cheaper than a Codex round after the PR opens.
+2. Size the review to the diff. Docs-only diffs and code diffs under about 20 changed lines get one combined reviewer, or the Codex PR review alone. Every larger slice gets the `code-review` skill (Standards = the repo's `CODING_STANDARDS.md`, Spec = the ticket), even when you have read the diff yourself. It applies the standards your own read skips, and it is cheaper than a Codex round after the PR opens.
 3. Small fixes: make them yourself and commit. Real defects: send them back to the same child with `room-cli thread tell <id> "..."`.
 4. Check `slice-status.sh` shows no node processes left in the child's worktree; ask the child to stop any it started. A leftover dev server holds its port and breaks the next run.
 5. Run the full check commands yourself, including browser journeys, before the next slice. Children report green while flaky or missing checks remain. Prove new or changed journeys stable by repeating only them (Playwright: `npx playwright test <spec> --repeat-each=3`), not by rerunning the whole suite.
