@@ -1,5 +1,6 @@
 #!/bin/sh
-# Checks the local model behind Pi is reachable from this machine. Exits 0 when it is,
+# Checks the local model behind Pi is reachable from this machine, and prints which model is
+# loaded. Exits 0 when it is reachable,
 # 1 with the reason when it is not; spawn-slice.sh then hands dev slices to Claude.
 # The URL comes from, in order: PI_LOCAL_URL; baseUrl in ~/.pi/agent/strata-provider.json;
 # the first model baseUrl in ~/.pi/agent/models-store.json (the "strata" provider first).
@@ -21,6 +22,12 @@ node -e '
   }
   if (!url) { console.log("pi: no local model configured on this machine"); process.exit(1); }
   fetch(url.replace(/\/$/, "") + "/models", { signal: AbortSignal.timeout(5000) })
-    .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); console.log("pi: local model up at " + url); })
+    .then(async (r) => {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      // llama-server lists every model it knows; `status` says which one is loaded.
+      const models = (await r.json().catch(() => null))?.data ?? [];
+      const loaded = models.filter((m) => !m?.status || m.status.value === "loaded").map((m) => m?.id).filter(Boolean);
+      console.log("pi: local model up at " + url + ", loaded: " + (loaded.join(", ") || "unknown"));
+    })
     .catch((e) => { console.log("pi: local model at " + url + " unreachable (" + (e.cause?.code ?? e.message) + ")"); process.exit(1); });
 '
