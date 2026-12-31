@@ -91,7 +91,7 @@ Done when CI is green, every finding has a reply, and any manual gate has passed
 After each merge, bring the tracker in line with what was just finished, before choosing the next ticket:
 
 1. `sh $SKILL/scripts/ticket-closeout.sh <n>` lists the ticket's state, the open tickets it was blocking (with the blockers they have left, and their labels), its parent and sub-issues, and other open issues that mention it.
-2. Close the ticket if its merge didn't, and tick or update whatever its parent says about it.
+2. Close the ticket if its merge didn't. One whose manual gate happens after the deploy stays open until that check passes: comment what is left to check, and do this section again once it has passed. Tick or update whatever its parent says about it.
 3. Read each open ticket on the list and comment what changed for it: what shipped (PR link), decisions that alter its scope, and what still blocks it. Correct parts of its description the work made wrong. Skip a ticket that merely mentions this one and is not affected. One in another repository (shown as `owner/repo#n`) goes into your report instead of getting a comment.
 4. A ticket with no blockers left gets a label that says what happens next: `ready-for-agent` when an agent could start from its description and comments with no open question, `ready-for-human` when it needs a person first. When a question is open, comment the question, leave the ticket unlabelled, and raise it with the user in your report.
 
