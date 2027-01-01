@@ -10,10 +10,13 @@ bot='chatgpt-codex-connector[bot]'
 [ $# -eq 1 ] || { echo "usage: $0 <pr>" >&2; exit 2; }
 pr=$1
 head=$(gh pr view "$pr" --json headRefOid -q .headRefOid)
+# --paginate runs --jq once per page, so this prints the last summary of each page; keep the newest.
+# Not a pipeline: sh ignores a failure on the left of one, and no output would look like a pending review.
 state=$(gh api "repos/{owner}/{repo}/issues/$pr/comments" --paginate --jq '
   [.[] | select(.user.login == "'"$bot"'" and (.body | contains("codex-review-state:v1")))] | last // empty
   | .body | capture("codex-review-state:v1 (?<s>\\{.*\\}) -->").s | fromjson | .code_review
   | "\(.status) \(.commit_sha) \(.has_unresolved_findings)"')
+state=$(printf '%s\n' "$state" | tail -n 1)
 if [ -z "$state" ]; then echo "status: pending (no Codex summary yet)"; exit 0; fi
 set -- $state
 echo "status: $1"
